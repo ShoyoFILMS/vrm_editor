@@ -16,6 +16,12 @@ export const CAPTURE_BONES = [
 
 const LANDMARK = {
   nose: 0,
+  leftEyeInner: 1,
+  leftEye: 2,
+  leftEyeOuter: 3,
+  rightEyeInner: 4,
+  rightEye: 5,
+  rightEyeOuter: 6,
   leftEar: 7,
   rightEar: 8,
   leftShoulder: 11,
@@ -46,7 +52,7 @@ const PRIMARY_SEGMENTS = [
   ['spine', 'hipsMid', 'shouldersMid'],
   ['chest', 'hipsMid', 'shouldersMid'],
   ['upperChest', 'hipsMid', 'shouldersMid'],
-  ['neck', 'shouldersMid', 'earsMid'],
+  ['neck', 'shouldersMid', 'headCenter'],
   ['leftShoulder', 'shouldersMid', 'leftShoulder'],
   ['leftUpperArm', 'leftShoulder', 'leftElbow'],
   ['leftLowerArm', 'leftElbow', 'leftWrist'],
@@ -200,6 +206,10 @@ function buildTargetPoints(landmarks) {
   points.hipsMid = midpoint(points.leftHip, points.rightHip);
   points.shouldersMid = midpoint(points.leftShoulder, points.rightShoulder);
   points.earsMid = midpoint(points.leftEar, points.rightEar);
+  points.leftEyeCenter = averagePoints(points.leftEyeInner, points.leftEye, points.leftEyeOuter);
+  points.rightEyeCenter = averagePoints(points.rightEyeInner, points.rightEye, points.rightEyeOuter);
+  points.eyesMid = midpoint(points.leftEyeCenter, points.rightEyeCenter);
+  points.headCenter = points.eyesMid ?? points.earsMid;
   points.leftHandTip = averagePoints(points.leftIndex, points.leftPinky, points.leftThumb);
   points.rightHandTip = averagePoints(points.rightIndex, points.rightPinky, points.rightThumb);
   return points;
@@ -242,14 +252,13 @@ function getRestFrame(vrm, type) {
   if (type === 'hips') return frameQuaternion(leftHip?.clone().sub(rightHip), shouldersMid?.clone().sub(hipsMid));
   if (type === 'chest') return frameQuaternion(leftShoulder?.clone().sub(rightShoulder), shouldersMid?.clone().sub(hipsMid));
 
-  const leftEye = worldPosition(normalizedBone(vrm, 'leftEye'));
-  const rightEye = worldPosition(normalizedBone(vrm, 'rightEye'));
+  const leftEye = worldPosition(normalizedBone(vrm, 'leftEye')) ?? leftShoulder;
+  const rightEye = worldPosition(normalizedBone(vrm, 'rightEye')) ?? rightShoulder;
+  const neck = worldPosition(normalizedBone(vrm, 'neck'));
   const head = worldPosition(normalizedBone(vrm, 'head'));
-  const eyesMid = midpoint(leftEye, rightEye);
-  if (leftEye && rightEye && head && eyesMid) {
+  if (leftEye && rightEye && neck && head) {
     const x = leftEye.clone().sub(rightEye);
-    const z = eyesMid.clone().sub(head).normalize();
-    const y = z.clone().cross(x).normalize();
+    const y = head.clone().sub(neck);
     return frameQuaternion(x, y);
   }
   return null;
@@ -324,12 +333,11 @@ export function applyLandmarksToVRM(vrm, worldLandmarks) {
     setBoneFromDirection(vrm, boneName, end.clone().sub(start), rest.directions.get(boneName));
   }
 
-  if (points.leftEar && points.rightEar && points.nose && rest.headFrame) {
-    const earsMid = midpoint(points.leftEar, points.rightEar);
-    const x = points.leftEar.clone().sub(points.rightEar);
-    const z = points.nose.clone().sub(earsMid).normalize();
-    const y = z.clone().cross(x).normalize();
-    setBoneFromFrame(vrm, 'head', rest.headFrame, frameQuaternion(x, y), rest.worldQuaternions.get('head'));
+  if (points.leftEyeCenter && points.rightEyeCenter && points.eyesMid && points.nose && rest.headFrame) {
+    const x = points.leftEyeCenter.clone().sub(points.rightEyeCenter);
+    const faceUp = points.eyesMid.clone().sub(points.nose);
+    const targetHeadFrame = frameQuaternion(x, faceUp);
+    setBoneFromFrame(vrm, 'head', rest.headFrame, targetHeadFrame, rest.worldQuaternions.get('head'));
   }
 
   vrm.scene.updateMatrixWorld(true);

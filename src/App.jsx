@@ -533,7 +533,7 @@ export default function App() {
         <div className="header-actions">
           <div className="capture-actions">
             <button className="secondary-button capture-button" disabled={!vrm || Boolean(captureJob)} onClick={() => photoInputRef.current?.click()}>写真→ポーズ</button>
-            <button className="secondary-button capture-button" disabled={!vrm || Boolean(captureJob)} onClick={() => videoInputRef.current?.click()}>動画→VRMA</button>
+            <button className="secondary-button capture-button" disabled={!vrm || Boolean(captureJob)} onClick={() => videoInputRef.current?.click()}>動画→VRMA(試験中)</button>
             <select aria-label="動画解析フレームレート" title="動画解析フレームレート" value={captureFps} disabled={Boolean(captureJob)} onChange={(event) => setCaptureFps(Number(event.target.value))}>
               <option value="10">10fps</option><option value="15">15fps</option><option value="30">30fps</option>
             </select>

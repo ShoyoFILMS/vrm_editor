@@ -66,7 +66,10 @@ const fakeVrm = {
 scene.updateMatrixWorld(true);
 const landmarks = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: 1, presence: 1 }));
 const point = (index, x, y, z = 0) => { landmarks[index] = { x, y, z, visibility: 1, presence: 1 }; };
-point(0, 0, -.72, -.08); point(7, .08, -.65, 0); point(8, -.08, -.65, 0);
+point(0, 0, -.62, 0);
+point(1, .03, -.68, 0); point(2, .04, -.68, 0); point(3, .05, -.68, 0);
+point(4, -.03, -.68, 0); point(5, -.04, -.68, 0); point(6, -.05, -.68, 0);
+point(7, .08, -.67, 0); point(8, -.08, -.67, 0);
 point(11, .25, -.5); point(12, -.25, -.5); point(13, .5, -.5); point(14, -.5, -.5);
 point(15, .75, -.5); point(16, -.75, -.5); point(17, .82, -.51); point(18, -.82, -.51);
 point(19, .84, -.5); point(20, -.84, -.5); point(21, .8, -.47); point(22, -.8, -.47);
@@ -76,4 +79,10 @@ point(31, .1, .92, -.13); point(32, -.1, .92, -.13);
 const captured = applyLandmarksToVRM(fakeVrm, landmarks);
 assert.equal(captured.size, CAPTURE_BONES.length);
 for (const quaternion of captured.values()) assert.ok(quaternion.toArray().every(Number.isFinite));
+assert.ok(captured.get('head').angleTo(new THREE.Quaternion()) < 1e-5, 'A front-facing head should stay level');
+const obscuredFace = landmarks.map((landmark, index) => (
+  index >= 1 && index <= 6 ? { ...landmark, visibility: 0, presence: 0 } : { ...landmark }
+));
+const fallbackCapture = applyLandmarksToVRM(fakeVrm, obscuredFace);
+assert.ok(fallbackCapture.get('head').angleTo(new THREE.Quaternion()) < 1e-5, 'An uncertain face should inherit the neck pose');
 console.log('Pose capture animation test passed');
