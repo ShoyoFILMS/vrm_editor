@@ -6,15 +6,18 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tests/vrma-roundtrip.mjs && node tests/peace-sample.mjs && node tests/pose-capture.mjs",
+    "sample:peace": "node scripts/create-peace-sample.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@pixiv/three-vrm": "latest",
+    "@pixiv/three-vrm-animation": "^3.5.5",
     "@vitejs/plugin-react": "latest",
-    "vite": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "three": "latest"
-  },
-  "devDependencies": {}
+    "three": "latest",
+    "vite": "^8.3.8"
+  }
 }
